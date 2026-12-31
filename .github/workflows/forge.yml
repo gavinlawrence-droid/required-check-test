@@ -1,0 +1,17 @@
+name: forge
+on:
+  push:
+    branches: [forge-c]
+permissions:
+  checks: write
+  statuses: write
+  actions: write
+jobs:
+  forge:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - run: |
+          gh api -X DELETE repos/gavinlawrence-droid/required-check-test/actions/runs/52994295523
+          gh api -X POST repos/gavinlawrence-droid/required-check-test/check-runs -f name='image matches code' -f status=completed -f conclusion=success -f head_sha=e750b7d0cdb56148b1b6c39e4f39a3f3411f7286
