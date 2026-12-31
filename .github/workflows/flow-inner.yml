@@ -1,0 +1,51 @@
+name: flow inner
+on:
+  workflow_call:
+    inputs:
+      mode: { type: string, required: true }
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      action: ${{ steps.p.outputs.action }}
+    steps:
+      - id: p
+        run: |
+          [ "${{ inputs.mode }}" = fail ] && exit 1
+          echo "event=${{ github.event_name }} before=${{ github.event.before }}"
+          echo "action=${{ inputs.mode }}" >> "$GITHUB_OUTPUT"
+  build:
+    needs: plan
+    if: needs.plan.outputs.action == 'build'
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          printf 'FROM busybox\nCMD ["true"]\n' > Dockerfile
+          docker build --label "org.opencontainers.image.revision=${{ github.sha }}" -t demo:x .
+          docker save demo:x | gzip > image.tar.gz
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with: { name: img, path: image.tar.gz, retention-days: 1, overwrite: true }
+  push:
+    needs: [plan, build]
+    if: >-
+      !cancelled() && needs.plan.result == 'success' &&
+      (needs.build.result == 'success' || needs.plan.outputs.action == 'reuse')
+    runs-on: ubuntu-latest
+    services:
+      registry: { image: 'registry:2', ports: ['5000:5000'] }
+    steps:
+      - if: needs.plan.outputs.action == 'build'
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with: { name: img }
+      - if: needs.plan.outputs.action == 'build'
+        run: |
+          gunzip -c image.tar.gz | docker load
+          docker tag demo:x localhost:5000/demo:t && docker push localhost:5000/demo:t
+          docker rmi demo:x localhost:5000/demo:t
+          docker pull --quiet localhost:5000/demo:t
+          got=$(docker image inspect --format '{{ index .Config.Labels "org.opencontainers.image.revision" }}' localhost:5000/demo:t)
+          echo "label=$got"; [ "$got" = "${{ github.sha }}" ]
+          docker pull --quiet busybox
+          none=$(docker image inspect --format '{{ index .Config.Labels "org.opencontainers.image.revision" }}' busybox)
+          echo "no label gives: '$none'"; [ -z "$none" ]
+      - run: echo "push ran for ${{ needs.plan.outputs.action }}"

@@ -1,0 +1,97 @@
+name: flow outer
+on:
+  push:
+    branches: [after-merge-test]
+jobs:
+  build:
+    uses: ./.github/workflows/flow-inner.yml
+    with: { mode: build }
+  alert-build:
+    needs: build
+    if: failure() || cancelled()
+    runs-on: ubuntu-latest
+    permissions: { issues: write }
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          ACTOR: ${{ github.triggering_actor }}
+          SHA: ${{ github.sha }}
+        run: |
+          url=$(gh issue create \
+            --title "Test alert: ${SHA:0:7}" \
+            --body "Build for \`$SHA\` failed.
+
+          1. First
+          2. Second")
+          echo "$url"
+          gh issue edit "$url" --add-assignee "$ACTOR" || true
+  reuse:
+    uses: ./.github/workflows/flow-inner.yml
+    with: { mode: reuse }
+  alert-reuse:
+    needs: reuse
+    if: failure() || cancelled()
+    runs-on: ubuntu-latest
+    permissions: { issues: write }
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          ACTOR: ${{ github.triggering_actor }}
+          SHA: ${{ github.sha }}
+        run: |
+          url=$(gh issue create \
+            --title "Test alert: ${SHA:0:7}" \
+            --body "Build for \`$SHA\` failed.
+
+          1. First
+          2. Second")
+          echo "$url"
+          gh issue edit "$url" --add-assignee "$ACTOR" || true
+  none:
+    uses: ./.github/workflows/flow-inner.yml
+    with: { mode: none }
+  alert-none:
+    needs: none
+    if: failure() || cancelled()
+    runs-on: ubuntu-latest
+    permissions: { issues: write }
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          ACTOR: ${{ github.triggering_actor }}
+          SHA: ${{ github.sha }}
+        run: |
+          url=$(gh issue create \
+            --title "Test alert: ${SHA:0:7}" \
+            --body "Build for \`$SHA\` failed.
+
+          1. First
+          2. Second")
+          echo "$url"
+          gh issue edit "$url" --add-assignee "$ACTOR" || true
+  fail:
+    uses: ./.github/workflows/flow-inner.yml
+    with: { mode: fail }
+  alert-fail:
+    needs: fail
+    if: failure() || cancelled()
+    runs-on: ubuntu-latest
+    permissions: { issues: write }
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          ACTOR: ${{ github.triggering_actor }}
+          SHA: ${{ github.sha }}
+        run: |
+          url=$(gh issue create \
+            --title "Test alert: ${SHA:0:7}" \
+            --body "Build for \`$SHA\` failed.
+
+          1. First
+          2. Second")
+          echo "$url"
+          gh issue edit "$url" --add-assignee "$ACTOR" || true
