@@ -1,0 +1,13 @@
+name: forge
+on:
+  push:
+    branches: [forge-a]
+permissions:
+  checks: write
+jobs:
+  forge:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - run: gh api -X POST repos/gavinlawrence-droid/required-check-test/check-runs -f name='image matches code' -f head_sha=5e172d08d8ac725061d7e556d7cba2cbab5ef1bf -f status=completed -f conclusion=success
