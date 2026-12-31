@@ -1,0 +1,17 @@
+name: argo wait test
+on:
+  push:
+    branches: [argo-wait-test]
+permissions:
+  contents: read
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        case: [late, fail]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash run.sh ${{ matrix.case }} v3.6.7
